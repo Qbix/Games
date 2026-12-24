@@ -1,0 +1,53 @@
+/**
+ * Games/scan tool: meeting somebody by scanning their code.
+ */
+.Games_scan {
+	display: block;
+	box-sizing: border-box;
+	max-width: 420px;
+	margin: 24px auto;
+	padding: 20px;
+	text-align: center;
+	border-radius: var(--radius, 16px);
+	background: var(--surface, #fff);
+	border: 1px solid var(--line, #e7e5df);
+}
+.Games_scan_who {
+	font-size: 1.4rem;
+	font-weight: 700;
+}
+.Games_scan_ask,
+.Games_scan_met,
+.Games_scan_nothing {
+	color: var(--muted, #667085);
+}
+.Games_scan_error {
+	margin: 10px 0;
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: var(--danger-soft, #fdecea);
+	color: var(--danger, #b42318);
+	font-size: .9rem;
+}
+.Games_scan_sharedTitle {
+	margin-top: 12px;
+	font-size: .8rem;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	color: var(--muted, #667085);
+}
+.Games_scan_shared {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.Games_scan_interest {
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: var(--accent-soft, #e0f2ef);
+	color: var(--accent-strong, #115e59);
+}

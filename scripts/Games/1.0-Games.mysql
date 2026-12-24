@@ -1,0 +1,81 @@
+# Games plugin schema
+# ------------------------------------------------------------
+# Connection "Games", prefix "games_".
+#
+# NOTE: games_player_state and games_secret are deliberately NOT registered under any
+# stream type's "extend" config. Extend-table fields are merged into
+# Streams_Stream::exportArray() at readLevel >= 'fields' (25) and would leak.
+# These tables are only ever read by Games/playerState/response/playerState.php, which scopes
+# to the requesting user.
+
+DROP TABLE IF EXISTS `{{prefix}}player_state`;
+
+CREATE TABLE `{{prefix}}player_state` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'publisher of the game stream',
+  `streamName` varbinary(255) NOT NULL COMMENT 'name of the game stream',
+  `userId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'the player this state belongs to',
+  `gameId` varchar(63) NOT NULL DEFAULT '' COMMENT 'e.g. "chess", "hearts"',
+  `content` mediumblob COMMENT 'JSON private state. NEVER exported to any user but userId',
+  `version` int(11) NOT NULL DEFAULT '0' COMMENT 'bumped on every write, for client reconciliation',
+  `updatedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`publisherId`,`streamName`,`userId`),
+  KEY `byUser` (`userId`,`updatedTime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='private per-player state';
+
+DROP TABLE IF EXISTS `{{prefix}}secret`;
+
+CREATE TABLE `{{prefix}}secret` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `streamName` varbinary(255) NOT NULL,
+  `gameId` varchar(63) NOT NULL DEFAULT '',
+  `content` mediumblob COMMENT 'JSON hidden shared state: undealt deck, solution word, hidden roles',
+  `commitHash` varbinary(64) DEFAULT NULL COMMENT 'sha256 of seed, published as a message at game start',
+  `seed` varbinary(64) DEFAULT NULL COMMENT 'revealed at game end so players can verify the shuffle',
+  `updatedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`publisherId`,`streamName`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='hidden shared state, never exported';
+
+DROP TABLE IF EXISTS `{{prefix}}rating`;
+
+CREATE TABLE `{{prefix}}rating` (
+  `userId` varbinary(31) NOT NULL DEFAULT '',
+  `gameId` varchar(63) NOT NULL DEFAULT '',
+  `rating` decimal(10,4) NOT NULL DEFAULT '1500.0000',
+  `deviation` decimal(10,4) NOT NULL DEFAULT '350.0000' COMMENT 'rating deviation; scales the K factor, reserved for Glicko-2',
+  `volatility` decimal(10,6) NOT NULL DEFAULT '0.060000',
+  `gamesCount` int(11) NOT NULL DEFAULT '0',
+  `updatedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`userId`,`gameId`),
+  KEY `leaderboard` (`gameId`,`rating`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='per-game skill rating, used for team balancing';
+
+DROP TABLE IF EXISTS `{{prefix}}result`;
+
+CREATE TABLE `{{prefix}}result` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `streamName` varbinary(255) NOT NULL,
+  `gameId` varchar(63) NOT NULL DEFAULT '',
+  `startedTime` timestamp NULL DEFAULT NULL,
+  `endedTime` timestamp NULL DEFAULT NULL,
+  `outcome` varchar(31) NOT NULL DEFAULT '' COMMENT 'win, draw, abandoned, timeout',
+  `winners` varbinary(1023) NOT NULL DEFAULT '[]' COMMENT 'JSON array of userIds or team ids',
+  `moveCount` int(11) NOT NULL DEFAULT '0',
+  `extra` varchar(1023) NOT NULL DEFAULT '{}',
+  PRIMARY KEY (`publisherId`,`streamName`),
+  KEY `recent` (`gameId`,`endedTime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='finished match index';
+
+DROP TABLE IF EXISTS `{{prefix}}played`;
+
+CREATE TABLE `{{prefix}}played` (
+  `userId` varbinary(31) NOT NULL DEFAULT '',
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `streamName` varbinary(255) NOT NULL,
+  `gameId` varchar(63) NOT NULL DEFAULT '',
+  `team` varchar(31) NOT NULL DEFAULT '',
+  `outcome` varchar(31) NOT NULL DEFAULT '' COMMENT 'won, lost, drew, abandoned',
+  `ratingDelta` decimal(10,4) NOT NULL DEFAULT '0.0000',
+  `endedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`userId`,`publisherId`,`streamName`),
+  KEY `history` (`userId`,`gameId`,`endedTime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='per-player match history, indexed for "my games"';

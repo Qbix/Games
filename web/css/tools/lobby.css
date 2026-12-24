@@ -1,0 +1,49 @@
+/**
+ * Games/lobby tool: open tables for one game.
+ */
+.Games_lobby {
+	display: block;
+	box-sizing: border-box;
+	max-width: 640px;
+	margin: 0 auto;
+}
+.Games_lobby_tables {
+	margin: 0 0 16px;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 8px;
+}
+.Games_lobby_table {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 2px 12px;
+	align-items: center;
+	padding: 12px 14px;
+	border-radius: var(--radius-sm, 10px);
+	background: var(--surface, #fff);
+	border: 1px solid var(--line, #e7e5df);
+}
+.Games_lobby_tableName {
+	font-weight: 600;
+}
+.Games_lobby_tableMeta {
+	grid-column: 1;
+	font-size: .85rem;
+	color: var(--muted, #667085);
+}
+.Games_lobby_join {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+}
+.Games_lobby_empty {
+	color: var(--muted, #667085);
+}
+.Games_lobby_error {
+	margin: 0 0 10px;
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: var(--danger-soft, #fdecea);
+	color: var(--danger, #b42318);
+	font-size: .9rem;
+}

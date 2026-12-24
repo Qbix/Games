@@ -1,0 +1,240 @@
+-- SQLite schema for the Games plugin, generated from the MySQL scripts 1.0 to 5.0 applied in order.
+
+CREATE TABLE IF NOT EXISTS {{prefix}}consent (
+    publisherId TEXT NOT NULL DEFAULT '',
+    hostStreamName TEXT NOT NULL,
+    userId TEXT NOT NULL DEFAULT '',
+    requirePrompt TEXT DEFAULT NULL,
+    threshold REAL NOT NULL DEFAULT 0.600,
+    avatarStreamName TEXT NOT NULL DEFAULT '',
+    reviewCaptions INTEGER NOT NULL DEFAULT 1,
+    state TEXT NOT NULL DEFAULT 'active',
+    insertedTime TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updatedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (publisherId, hostStreamName, userId)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}consent_active ON {{prefix}}consent (publisherId, hostStreamName, state);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}entrant (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    entrantId TEXT NOT NULL,
+    entrantType TEXT NOT NULL DEFAULT 'user',
+    seed INTEGER NOT NULL DEFAULT 0,
+    rating REAL NOT NULL DEFAULT 1500.0000,
+    score REAL NOT NULL DEFAULT 0.0000,
+    tiebreak REAL NOT NULL DEFAULT 0.0000,
+    losses INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'entered',
+    eliminatedRound INTEGER NOT NULL DEFAULT 0,
+    placement INTEGER NOT NULL DEFAULT 0,
+    prize REAL NOT NULL DEFAULT 0.0000,
+    members TEXT NOT NULL DEFAULT '[]',
+    insertedTime TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (publisherId, streamName, entrantId)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}entrant_bracket ON {{prefix}}entrant (publisherId, streamName, status, losses);
+CREATE INDEX IF NOT EXISTS {{prefix}}entrant_standings ON {{prefix}}entrant (publisherId, streamName, score, tiebreak);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}pairing (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    slot INTEGER NOT NULL,
+    bracket TEXT NOT NULL DEFAULT '',
+    entrantA TEXT NOT NULL DEFAULT '',
+    entrantB TEXT NOT NULL DEFAULT '',
+    gamePublisherId TEXT NOT NULL DEFAULT '',
+    gameStreamName TEXT NOT NULL DEFAULT '',
+    result TEXT NOT NULL DEFAULT 'pending',
+    scoreA REAL NOT NULL DEFAULT 0.0000,
+    scoreB REAL NOT NULL DEFAULT 0.0000,
+    reportedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (publisherId, streamName, ordinal, slot)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}pairing_byEntrantA ON {{prefix}}pairing (publisherId, streamName, entrantA);
+CREATE INDEX IF NOT EXISTS {{prefix}}pairing_byEntrantB ON {{prefix}}pairing (publisherId, streamName, entrantB);
+CREATE INDEX IF NOT EXISTS {{prefix}}pairing_byGame ON {{prefix}}pairing (gamePublisherId, gameStreamName);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}played (
+    userId TEXT NOT NULL DEFAULT '',
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    gameId TEXT NOT NULL DEFAULT '',
+    team TEXT NOT NULL DEFAULT '',
+    outcome TEXT NOT NULL DEFAULT '',
+    ratingDelta REAL NOT NULL DEFAULT 0.0000,
+    endedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (userId, publisherId, streamName)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}played_history ON {{prefix}}played (userId, gameId, endedTime);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}player_state (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    userId TEXT NOT NULL DEFAULT '',
+    gameId TEXT NOT NULL DEFAULT '',
+    content BLOB DEFAULT NULL,
+    version INTEGER NOT NULL DEFAULT 0,
+    updatedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (publisherId, streamName, userId)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}player_state_byUser ON {{prefix}}player_state (userId, updatedTime);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}pledge (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    userId TEXT NOT NULL DEFAULT '',
+    amount REAL NOT NULL DEFAULT 0.0000,
+    weight REAL NOT NULL DEFAULT 0.0000,
+    delegatedTo TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'pledged',
+    address TEXT DEFAULT NULL,
+    insertedTime TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updatedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (publisherId, streamName, userId)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}pledge_byJudge ON {{prefix}}pledge (publisherId, streamName, delegatedTo);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}rating (
+    userId TEXT NOT NULL DEFAULT '',
+    gameId TEXT NOT NULL DEFAULT '',
+    rating REAL NOT NULL DEFAULT 1500.0000,
+    deviation REAL NOT NULL DEFAULT 350.0000,
+    volatility REAL NOT NULL DEFAULT 0.060000,
+    gamesCount INTEGER NOT NULL DEFAULT 0,
+    updatedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (userId, gameId)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}rating_leaderboard ON {{prefix}}rating (gameId, rating);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}result (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    gameId TEXT NOT NULL DEFAULT '',
+    startedTime TEXT DEFAULT NULL,
+    endedTime TEXT DEFAULT NULL,
+    outcome TEXT NOT NULL DEFAULT '',
+    winners TEXT NOT NULL DEFAULT '[]',
+    moveCount INTEGER NOT NULL DEFAULT 0,
+    extra TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (publisherId, streamName)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}result_recent ON {{prefix}}result (gameId, endedTime);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}scan (
+    publisherId TEXT NOT NULL DEFAULT '',
+    hostStreamName TEXT NOT NULL,
+    scannerId TEXT NOT NULL DEFAULT '',
+    scannedId TEXT NOT NULL DEFAULT '',
+    scope TEXT NOT NULL DEFAULT 'person',
+    roundStreamName TEXT NOT NULL DEFAULT '',
+    sharedInterests TEXT NOT NULL DEFAULT '[]',
+    insertedTime TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (publisherId, hostStreamName, scannerId, scannedId)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}scan_arrivals ON {{prefix}}scan (publisherId, hostStreamName, scope, insertedTime);
+CREATE INDEX IF NOT EXISTS {{prefix}}scan_byScanned ON {{prefix}}scan (publisherId, hostStreamName, scannedId, insertedTime);
+CREATE INDEX IF NOT EXISTS {{prefix}}scan_byScanner ON {{prefix}}scan (publisherId, hostStreamName, scannerId, insertedTime);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}scenario (
+    hash TEXT NOT NULL,
+    interests TEXT NOT NULL DEFAULT '[]',
+    title TEXT NOT NULL DEFAULT '',
+    prompt TEXT DEFAULT NULL,
+    gameId TEXT NOT NULL DEFAULT '',
+    entrantCount INTEGER NOT NULL DEFAULT 0,
+    state TEXT NOT NULL DEFAULT 'generated',
+    usageCount INTEGER NOT NULL DEFAULT 0,
+    insertedTime TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updatedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (hash)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}scenario_popular ON {{prefix}}scenario (state, usageCount);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}secret (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    gameId TEXT NOT NULL DEFAULT '',
+    content BLOB DEFAULT NULL,
+    commitHash TEXT DEFAULT NULL,
+    seed TEXT DEFAULT NULL,
+    updatedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (publisherId, streamName)
+);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}standing (
+    publisherId TEXT NOT NULL DEFAULT '',
+    seriesId TEXT NOT NULL DEFAULT '',
+    entrantId TEXT NOT NULL,
+    hostStreamName TEXT NOT NULL,
+    entrantType TEXT NOT NULL DEFAULT 'user',
+    points REAL NOT NULL DEFAULT 0.0000,
+    rank INTEGER NOT NULL DEFAULT 0,
+    endedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (publisherId, seriesId, entrantId, hostStreamName)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}standing_leaderboard ON {{prefix}}standing (publisherId, seriesId, points);
+CREATE INDEX IF NOT EXISTS {{prefix}}standing_trajectory ON {{prefix}}standing (publisherId, seriesId, entrantId, endedTime);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}submission (
+    publisherId TEXT NOT NULL DEFAULT '',
+    roundStreamName TEXT NOT NULL,
+    submissionId TEXT NOT NULL,
+    gameId TEXT NOT NULL DEFAULT '',
+    byUserId TEXT NOT NULL DEFAULT '',
+    entrantType TEXT NOT NULL DEFAULT 'group',
+    entrantCount INTEGER NOT NULL DEFAULT 1,
+    prizeClass TEXT NOT NULL DEFAULT '',
+    edits INTEGER NOT NULL DEFAULT 0,
+    content TEXT DEFAULT NULL,
+    streamName TEXT NOT NULL DEFAULT '',
+    voteCount INTEGER NOT NULL DEFAULT 0,
+    score REAL NOT NULL DEFAULT 0.0000,
+    state TEXT NOT NULL DEFAULT 'submitted',
+    insertedTime TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updatedTime TEXT DEFAULT NULL,
+    PRIMARY KEY (publisherId, roundStreamName, submissionId)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}submission_byClass ON {{prefix}}submission (publisherId, roundStreamName, prizeClass, score);
+CREATE INDEX IF NOT EXISTS {{prefix}}submission_byUser ON {{prefix}}submission (byUserId, insertedTime);
+CREATE INDEX IF NOT EXISTS {{prefix}}submission_ranked ON {{prefix}}submission (publisherId, roundStreamName, state, score);
+CREATE INDEX IF NOT EXISTS {{prefix}}submission_recent ON {{prefix}}submission (publisherId, roundStreamName, insertedTime);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}tournament (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    gameId TEXT NOT NULL DEFAULT '',
+    format TEXT NOT NULL DEFAULT 'singleElimination',
+    entrantType TEXT NOT NULL DEFAULT 'user',
+    state TEXT NOT NULL DEFAULT 'open',
+    currentRound INTEGER NOT NULL DEFAULT 0,
+    roundCount INTEGER NOT NULL DEFAULT 0,
+    entrantsMax INTEGER NOT NULL DEFAULT 0,
+    appId TEXT DEFAULT NULL,
+    contract TEXT DEFAULT NULL,
+    contestId TEXT DEFAULT NULL,
+    startedTime TEXT DEFAULT NULL,
+    endedTime TEXT DEFAULT NULL,
+    extra TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (publisherId, streamName)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}tournament_byGame ON {{prefix}}tournament (gameId, state);
+CREATE INDEX IF NOT EXISTS {{prefix}}tournament_onChain ON {{prefix}}tournament (appId, contract);
+
+CREATE TABLE IF NOT EXISTS {{prefix}}tournament_round (
+    publisherId TEXT NOT NULL DEFAULT '',
+    streamName TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'pending',
+    advanceCount INTEGER NOT NULL DEFAULT 0,
+    prizePool REAL NOT NULL DEFAULT 0.0000,
+    startTime TEXT DEFAULT NULL,
+    judgingTime TEXT DEFAULT NULL,
+    revokeTime TEXT DEFAULT NULL,
+    endTime TEXT DEFAULT NULL,
+    extra TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (publisherId, streamName, ordinal)
+);
+CREATE INDEX IF NOT EXISTS {{prefix}}tournament_round_due ON {{prefix}}tournament_round (state, endTime);

@@ -1,0 +1,10 @@
+/**
+ * Games/board tool: the room a game's own tool draws its board in.
+ */
+.Games_board {
+	display: block;
+	box-sizing: border-box;
+	max-width: 760px;
+	margin: 0 auto;
+	padding: 12px;
+}

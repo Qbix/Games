@@ -1,0 +1,977 @@
+{
+	"Q": {
+		"pluginInfo": {
+			"Games": {
+				"version": "5.0",
+				"compatible": "1.0",
+				"requires": {
+					"Streams": "1.0",
+					"Users": "1.0"
+				},
+				"permissions": [],
+				"connections": [
+					"Games",
+					"Users",
+					"Streams"
+				]
+			}
+		},
+		"routes": {
+			"Games": {
+				"module": "Games",
+				"action": "lobby"
+			},
+			"Games/lobby/:gameId": {
+				"module": "Games",
+				"action": "lobby"
+			},
+			"Games/play/:gameId/:publisherId/:roundId": {
+				"module": "Games",
+				"action": "round"
+			},
+			"Games/game/:gameId/:publisherId/:gameStreamId": {
+				"module": "Games",
+				"action": "game"
+			},
+			"Games/event/:publisherId/:hostId": {
+				"module": "Games",
+				"action": "event"
+			},
+			"Games/screen/:publisherId/:roundId": {
+				"module": "Games",
+				"action": "screen"
+			},
+			"Games/bracket/:publisherId/:tournamentId": {
+				"module": "Games",
+				"action": "bracket"
+			},
+			"Games/standings/:publisherId/:hostId": {
+				"module": "Games",
+				"action": "standings"
+			},
+			"Games/tournaments": {
+				"module": "Games",
+				"action": "tournaments"
+			},
+			"Games/tournament/:publisherId/:tournamentId": {
+				"module": "Games",
+				"action": "tournament"
+			},
+			"Games/scan/:token": {
+				"module": "Games",
+				"action": "scan"
+			},
+			"Games/photo/:publisherId/:roundId": {
+				"module": "Games",
+				"action": "photo"
+			},
+			"Games/face/:publisherId/:roundId": {
+				"module": "Games",
+				"action": "photo"
+			},
+			"Games/consent/:publisherId/:hostId": {
+				"module": "Games",
+				"action": "consent"
+			},
+			"Games/gallery/:publisherId/:hostId": {
+				"module": "Games",
+				"action": "gallery"
+			},
+			"Games/enhance": {
+				"module": "Games",
+				"action": "enhance"
+			},
+			"Games/photoVote": {
+				"module": "Games",
+				"action": "photoVote"
+			}
+		},
+		"web": {
+			"requireValidNonce": [
+				"Games"
+			]
+		},
+		"text": {
+			"Games": {
+				"*": [
+					"Games/content",
+					"Games/credits"
+				]
+			}
+		},
+		"handlersBeforeEvent": {
+			"Q/responseExtras": ["Games/before/Q_responseExtras"]
+		},
+		"handlersAfterEvent": {
+			"Streams/message/Games/game/ended": [
+				"Games/after/Streams_message_Games_game_ended"
+			],
+			"Streams/message/Games/round/closed": [
+				"Games/after/Streams_message_Games_round_closed"
+			]
+		}
+	},
+	"Games": {
+		"comment": [
+			"Each sub-plugin registers itself by merging a Games/games/{gameId} entry.",
+			"Config merge rules do the registration; no code changes in this plugin.",
+			"The two entries below are the shape, not shipped games."
+		],
+		"games": {
+			"comment": [
+				"Two kinds of sub-plugin. kind:match subclasses Games_Engine and its instance",
+				"is a Games/game/{gameId} stream with turns and moves. kind:activity",
+				"subclasses Games_Activity and its instance is a Games/round/{gameId} stream",
+				"with submissions and votes. Everything around both is shared.",
+				"",
+				"A match game registers itself the same way, from its own plugin.json:",
+				"  \"chess\": { \"kind\": \"match\", \"engine\": \"Chess_Engine\",",
+				"             \"tool\": \"Chess/board\", \"players\": {\"min\":2,\"max\":2},",
+				"             \"clock\": {\"initial\":600,\"increment\":5} }",
+				"It is not listed here, because a live entry pointing at a class that does not",
+				"exist makes the lobby list a game that throws when anyone opens it."
+			],
+			"captionBattle": {
+				"kind": "activity",
+				"activity": "Games_Activity_CaptionBattle",
+				"tool": "Games/caption",
+				"title": "Caption battle",
+				"entrant": "group",
+				"maxLength": 140,
+				"prompts": [
+					"The moment it all went wrong",
+					"What the group chat never saw",
+					"Caption this like it is a museum plaque"
+				],
+				"promptEdits": 0
+			},
+			"icebreakerDuel": {
+				"kind": "activity",
+				"activity": "Games_Activity_IcebreakerDuel",
+				"tool": "Games/duel",
+				"title": "Icebreaker duel",
+				"entrant": "user",
+				"questions": [
+					"What did you think this event was going to be?",
+					"What is the last thing you changed your mind about?",
+					"What are you avoiding right now?"
+				]
+			},
+			"twoTruths": {
+				"kind": "activity",
+				"activity": "Games_Activity_TwoTruths",
+				"tool": "Games/twoTruths",
+				"title": "Two truths and a lie",
+				"entrant": "user"
+			},
+			"interestBingo": {
+				"kind": "activity",
+				"activity": "Games_Activity_InterestBingo",
+				"tool": "Games/bingo",
+				"title": "Interest bingo",
+				"entrant": "user",
+				"size": 5
+			},
+			"fantasyPhoto": {
+				"kind": "activity",
+				"activity": "Games_Activity_FantasyPhoto",
+				"tool": "Games/caption",
+				"title": "Fantasy group photo",
+				"entrant": "group",
+				"maxLength": 140,
+				"minFaces": 2,
+				"maxFaces": 8,
+				"comment": [
+					"Scenarios are hand-made base images with fixed face slots, not generated.",
+					"Deterministic, instant once the cutouts exist, quality you control, and",
+					"brandable per client. Slot x/y/w/h are pixels on the base image.",
+					"Commission the art; these entries are the shape and the filenames are",
+					"placeholders until it exists."
+				],
+				"scenarios": {
+					"throne": {
+						"title": "Court of the Iron Throne",
+						"base": "throne.png",
+						"slots": [
+							{
+								"x": 36,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 182,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 328,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 475,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 621,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 767,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							}
+						]
+					},
+					"heist": {
+						"title": "The Heist Crew",
+						"base": "heist.png",
+						"slots": [
+							{
+								"x": 94,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 299,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 504,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 709,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							}
+						]
+					},
+					"spacecrew": {
+						"title": "Deep Space Away Team",
+						"base": "spacecrew.png",
+						"slots": [
+							{
+								"x": 60,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 231,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 402,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 572,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 743,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							}
+						]
+					},
+					"bandposter": {
+						"title": "1978 Tour Poster",
+						"base": "bandposter.png",
+						"slots": [
+							{
+								"x": 94,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 299,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 504,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 709,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							}
+						]
+					},
+					"renaissance": {
+						"title": "Renaissance Portrait",
+						"base": "renaissance.png",
+						"slots": [
+							{
+								"x": 146,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 402,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 658,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							}
+						]
+					},
+					"monsterparty": {
+						"title": "Monster Party",
+						"base": "monsterparty.png",
+						"slots": [
+							{
+								"x": 3,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 117,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 231,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 345,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 458,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 572,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							},
+							{
+								"x": 686,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": 6
+							},
+							{
+								"x": 800,
+								"y": 300,
+								"w": 220,
+								"h": 220,
+								"rotate": -6
+							}
+						]
+					}
+				},
+				"prompts": [
+					"Caption this like it is a museum plaque",
+					"What is about to go wrong here",
+					"The group chat, colorized"
+				],
+				"promptEdits": 3
+			}
+		},
+		"balance": {
+			"method": "rating",
+			"defaultRating": 1500,
+			"maxTeamGap": 150
+		},
+		"timeout": {
+			"lazy": true,
+			"graceSeconds": 3
+		},
+		"tournament": {
+			"comment": [
+				"A format supplies pairings and the advancement decision, nothing else.",
+				"Set judged:true and the round runs the ContestContract stage lifecycle",
+				"instead of creating games: work, judging, revoke window, settlement.",
+				"All of it runs on credits and Streams. The contest block below is only",
+				"consulted when a tournament names a contract, and everything degrades",
+				"cleanly when it doesn't."
+			],
+			"formats": {
+				"singleElimination": {
+					"class": "Games_Tournament_Format_SingleElimination",
+					"title": "Single elimination"
+				},
+				"doubleElimination": {
+					"class": "Games_Tournament_Format_DoubleElimination",
+					"title": "Double elimination"
+				},
+				"roundRobin": {
+					"class": "Games_Tournament_Format_RoundRobin",
+					"title": "Round robin"
+				},
+				"swiss": {
+					"class": "Games_Tournament_Format_Swiss",
+					"title": "Swiss"
+				},
+				"judged": {
+					"class": "Games_Tournament_Format_Judged",
+					"title": "Judged contest",
+					"judged": true
+				}
+			},
+			"judging": {
+				"range": [
+					0,
+					1
+				]
+			},
+			"windows": {
+				"playing": 604800,
+				"judging": 259200,
+				"revoking": 86400
+			},
+			"revokePenalty": 0.2,
+			"weightCurve": "linear",
+			"contest": {
+				"comment": [
+					"Optional. Read-only bridge to an Intercoin ContestContract via Users_Web3.",
+					"abi is resolved by Users_Web3::getABI unless it is already JSON.",
+					"decimals scales imported amounts down to a human unit for games_pledge."
+				],
+				"abi": "ContestContract",
+				"decimals": 18,
+				"cacheDuration": 300
+			}
+		},
+		"group": {
+			"maxSize": 8,
+			"defaultRoundSize": 4
+		},
+		"points": {
+			"byRank": [
+				5,
+				3,
+				2,
+				1
+			]
+		},
+		"event": {
+			"venueIntentDuration": 21600,
+			"personIntentDuration": 300
+		},
+		"photo": {
+			"comment": [
+				"There is no render queue table. A job is a Streams/task stream related to",
+				"its round with type Games/renders — state and progress are its attributes,",
+				"and phones watch it with onAttribute('progress').",
+				"",
+				"composite decides how the picture is made, and it is a real tradeoff:",
+				"  slots      one model call per face, then GD places cutouts in fixed slots.",
+				"             Identity holds because no call sees two faces. Looks pasted on.",
+				"  diffusion  one images/edits call with the whole group photo. Coherent, and",
+				"             the only mode with intermediate frames — but it is exactly the",
+				"             multi-face identity problem.",
+				"  hybrid     cutouts and slots, then one blending pass over the result whose",
+				"             job is lighting rather than identity. Default.",
+				"",
+				"diffusion and hybrid finish in scripts/Games/render.js, because that last",
+				"pass is the one that can stream partial_images and PHP cannot hold SSE open.",
+				"Set nodeWorker false to do it in PHP instead and lose the partial frames.",
+				"",
+				"mode:inline renders inside the request — wrong for a party, right for a",
+				"laptop with no worker running.",
+				"Without the AI plugin, cutouts fall back to an oval crop, harmonize is",
+				"skipped, and face detection produces no predictions — which",
+				"Streams/groupPhoto already handles by asking people to tap.",
+				"",
+				"model must be a gpt-image one for partial frames to exist at all —",
+				"dall-e-2 and dall-e-3 have no streaming mode, and the adapter falls",
+				"back to a plain request rather than failing, so the symptom is silence.",
+				"Defaults to gpt-image-2.5-sunburst, the editing-optimized variant.",
+				"gpt-image-2.5-flare is faster and cheaper but optimized for generation",
+				"rather than editing; for the hybrid blending pass, sunburst matters more.",
+				"",
+				"adapter picks the AI plugin image adapter, and only 'openai' (gpt-image)",
+				"emits intermediate frames. 'google' (Gemini / nanobanana) accepts reference",
+				"images and works in every composite mode, but returns one finished image and",
+				"nothing before it — the client then animates blind, which the blur decay is",
+				"built to survive. Branch on AI_Image::supportsPartials(), never on the name."
+			],
+			"mode": "queue",
+			"adapter": "openai",
+			"faceSize": "1024x1024",
+			"timeout": 60,
+			"maxAttempts": 3,
+			"maxFaceBytes": 8388608,
+			"sizes": [
+				"",
+				"1000x",
+				"400"
+			],
+			"composite": "hybrid",
+			"nodeWorker": true,
+			"partialImages": 3,
+			"compositeSize": "1024x1024",
+			"nodePollMs": 2000,
+			"model": "gpt-image-2.5-sunburst",
+			"inputSize": "1000x"
+		},
+		"purposes": {
+			"comment": [
+				"The deck's Purposes axis. A purpose is a default game selection and a",
+				"default round shape — not a hard filter, since an organizer who wants",
+				"trivia at a team-building day should get trivia."
+			],
+			"teamBuilding": {
+				"title": "Team Building",
+				"games": [
+					"captionBattle",
+					"fantasyPhoto",
+					"twoTruths"
+				],
+				"teams": true,
+				"reshuffle": false
+			},
+			"eventNetworking": {
+				"title": "Event Networking",
+				"games": [
+					"interestBingo",
+					"icebreakerDuel",
+					"captionBattle"
+				],
+				"teams": false,
+				"reshuffle": true
+			},
+			"conferenceEngagement": {
+				"title": "Conference Engagement",
+				"games": [
+					"captionBattle",
+					"twoTruths"
+				],
+				"teams": true,
+				"reshuffle": false
+			}
+		},
+		"modalities": {
+			"comment": [
+				"The deck's Modalities axis, and the reason it matters mechanically:",
+				"scanning and group photos need people to be in a room together. Remote",
+				"attendees have neither, so photoSource falls back to avatars — which is",
+				"what makes livestream and hybrid work at all rather than degrade."
+			],
+			"inPerson": {
+				"title": "In-Person",
+				"scanning": true,
+				"photoSource": "groupPhoto",
+				"grouping": "scan"
+			},
+			"livestream": {
+				"title": "Online",
+				"scanning": false,
+				"photoSource": "avatars",
+				"grouping": "assign"
+			},
+			"hybrid": {
+				"title": "Hybrid",
+				"scanning": true,
+				"photoSource": "auto",
+				"grouping": "scan"
+			}
+		},
+		"scenarios": {
+			"comment": [
+				"Scenes written from what a group has in common, cached by the interest set",
+				"rather than by the people — the same pair of interests gets the same scene",
+				"at every event forever, so the LLM is called once per combination across",
+				"the whole platform instead of once per group.",
+				"generateOnScan is off because both phones are waiting at that moment and an",
+				"LLM call there makes meeting somebody feel slow. Warm the cache before an",
+				"event instead: php scripts/Games/warmScenarios.php --host=..."
+			],
+			"adapter": "openai",
+			"temperature": 0.9,
+			"timeout": 30,
+			"generateOnScan": false,
+			"suggestOnScan": 3
+		},
+		"moderation": {
+			"comment": [
+				"A group that can rewrite its own scene will eventually write something that",
+				"embarrasses one of its own members, and that member is standing right there",
+				"and did not get a vote. That asymmetry is what this checks for; brand",
+				"safety is a side effect.",
+				"edits is finite because unlimited retries against a moderator is a search",
+				"for the phrasing that slips through, not a game."
+			],
+			"enabled": true,
+			"adapter": "openai",
+			"edits": 3,
+			"maxLength": 400,
+			"timeout": 20
+		},
+		"consent": {
+			"comment": [
+				"Permission to appear, with terms. requirePrompt is what a scene has to be",
+				"about, and threshold is how well it must match.",
+				"",
+				"When the LLM scorer is unavailable, a description-based composition score",
+				"serves as a fallback: what fraction of the description's meaningful terms",
+				"appear in the prompt, with stop-word weighting. compositionThreshold applies",
+				"to that path — higher than the LLM's threshold because the margin for error",
+				"is wider. If neither scorer produces a number, a conditional consent refuses.",
+				"",
+				"An organizer can record a consent but cannot widen it. Withdrawal always works."
+			],
+			"adapter": "openai",
+			"timeout": 20,
+			"defaultThreshold": 0.6,
+			"compositionThreshold": 0.5
+		},
+		"prizeClasses": {
+			"comment": [
+				"Entries compete within their size class. Six people agreeing on one caption",
+				"is harder and funnier than two, so they win their own prize.",
+				"Multipliers are superlinear on purpose: a fourth person is harder to recruit",
+				"than a third, and the reward has to rise faster than the difficulty or",
+				"nobody bothers past three. Making the winning move 'go meet someone else'",
+				"is the whole reason games belong at a networking event."
+			],
+			"solo": {
+				"min": 1,
+				"max": 1,
+				"title": "Solo",
+				"multiplier": 1
+			},
+			"pair": {
+				"min": 2,
+				"max": 2,
+				"title": "Pair",
+				"multiplier": 2
+			},
+			"trio": {
+				"min": 3,
+				"max": 3,
+				"title": "Trio",
+				"multiplier": 3.5
+			},
+			"crew": {
+				"min": 4,
+				"max": 5,
+				"title": "Crew",
+				"multiplier": 5
+			},
+			"ensemble": {
+				"min": 6,
+				"max": 0,
+				"title": "Ensemble",
+				"multiplier": 8
+			}
+		},
+		"scan": {
+			"comment": [
+				"Scanning someone adds you to each other's contacts. The deck's",
+				"premise is 'solid reasons to stay in touch'; a scan that produces only a",
+				"game score does not deliver that."
+			],
+			"addContacts": true,
+			"contactLabel": "Games/met"
+		}
+	},
+	"Streams": {
+		"types": {
+			"Games/lobby": {
+				"emoji": "🎮",
+				"create": [
+					"title",
+					"content"
+				],
+				"edit": [
+					"title",
+					"content"
+				],
+				"defaults": {
+					"readLevel": 40,
+					"writeLevel": 23,
+					"adminLevel": 20
+				},
+				"messages": {
+					"Games/lobby/opened": {
+						"description": "A game was opened in this lobby"
+					}
+				}
+			},
+			"Games/game": {
+				"comment": [
+					"Base type. A sub-plugin declares Games/game/chess and inherits nothing",
+					"automatically, so copy the messages block. Stream name is",
+					"Games/game/{gameId}/{id}, keeping the Streams naming convention.",
+					"writeLevel 16 = ephemeral, so players can broadcast pointers and",
+					"thinking indicators but cannot post messages directly. Every move goes",
+					"through Games/move so the server stays the only mover."
+				],
+				"create": false,
+				"edit": false,
+				"defaults": {
+					"readLevel": 40,
+					"writeLevel": 16,
+					"adminLevel": 0
+				},
+				"messages": {
+					"Games/game/started": {
+						"description": "The game began"
+					},
+					"Games/game/moved": {
+						"description": "A move was made"
+					},
+					"Games/game/dealt": {
+						"description": "Cards were dealt (counts only, never contents)"
+					},
+					"Games/game/ended": {
+						"description": "The game ended"
+					},
+					"Games/game/settled": {
+						"description": "The pot was paid out"
+					}
+				},
+				"ephemerals": {
+					"Games/game/pointer": {},
+					"Games/game/thinking": {}
+				},
+				"subscriptions": {
+					"filter": {
+						"types": [
+							"Games/game/started",
+							"Games/game/moved",
+							"Games/game/ended"
+						],
+						"notifications": 0
+					}
+				}
+			},
+			"Games/tournament": {
+				"defaults": {
+					"readLevel": 40,
+					"writeLevel": 10,
+					"adminLevel": 0
+				},
+				"messages": {
+					"Games/tournament/round": {
+						"description": "A round was opened or settled"
+					},
+					"Games/tournament/ended": {
+						"description": "The tournament settled"
+					},
+					"Games/tournament/entered": {
+						"description": "Someone entered the bracket"
+					},
+					"Games/tournament/pledged": {
+						"description": "Someone pledged credits to a contest"
+					}
+				}
+			},
+			"Games/event": {
+				"emoji": "🎉",
+				"create": [
+					"title",
+					"content"
+				],
+				"edit": [
+					"title",
+					"content"
+				],
+				"defaults": {
+					"readLevel": 40,
+					"writeLevel": 10,
+					"adminLevel": 20
+				},
+				"messages": {
+					"Games/event/arrived": {
+						"description": "Someone checked in"
+					},
+					"Games/event/ended": {
+						"description": "The event ended"
+					}
+				},
+				"subscriptions": {
+					"filter": {
+						"types": [
+							"Games/event/ended"
+						],
+						"notifications": 0
+					}
+				}
+			},
+			"Games/round": {
+				"comment": [
+					"Base type for activity rounds. A sub-plugin declares",
+					"Games/round/captionBattle and copies this messages block.",
+					"writeLevel 16 = ephemeral: players broadcast live ticks but",
+					"cannot post messages; submissions go through Games/submit."
+				],
+				"create": false,
+				"edit": false,
+				"defaults": {
+					"readLevel": 40,
+					"writeLevel": 16,
+					"adminLevel": 0
+				},
+				"messages": {
+					"Games/round/phase": {
+						"description": "The round changed phase"
+					},
+					"Games/round/grouped": {
+						"description": "A group formed"
+					},
+					"Games/round/submitted": {
+						"description": "An entry landed (who, not what)"
+					},
+					"Games/round/closed": {
+						"description": "Results are in"
+					},
+					"Games/round/photo": {
+						"description": "A group's composite finished rendering"
+					},
+					"Games/round/shot": {
+						"description": "A group's photo was taken and is ready to claim faces on"
+					}
+				},
+				"ephemerals": {
+					"Games/round/tick": {},
+					"Games/round/typing": {}
+				}
+			},
+			"Games/group": {
+				"create": false,
+				"edit": false,
+				"defaults": {
+					"readLevel": 40,
+					"writeLevel": 20,
+					"adminLevel": 0
+				},
+				"messages": {
+					"Games/group/joined": {
+						"description": "Someone joined the huddle"
+					}
+				}
+			},
+			"Games/team": {
+				"emoji": "🤝",
+				"create": [
+					"title"
+				],
+				"edit": [
+					"title"
+				],
+				"defaults": {
+					"readLevel": 40,
+					"writeLevel": 10,
+					"adminLevel": 20
+				},
+				"messages": {
+					"Games/team/changed": {
+						"description": "The roster changed"
+					}
+				}
+			},
+			"Streams/image": {
+				"messages": {
+					"Games/photo/claimed": {
+						"description": "Someone tapped their own face on a group photo"
+					}
+				}
+			}
+		}
+	},
+	"Users": {
+		"intents": {
+			"actions": {
+				"Games/checkin": {
+					"duration": 21600
+				},
+				"Games/scan": {
+					"duration": 300
+				}
+			}
+		},
+		"quotas": {
+			"Games/submit": {
+				"3600": {
+					"": 30,
+					"Users/admins": 1000
+				}
+			},
+			"Games/photo": {
+				"3600": {
+					"": 20,
+					"Users/admins": 1000
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,71 @@
+/**
+ * Games/standings tool: rank, movement since the last event, name, points.
+ * Add Games_standings_big for the projector.
+ */
+.Games_standings {
+	width: 100%;
+	max-width: 640px;
+	margin: 0 auto;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+.Games_standings_row td {
+	padding: 10px 8px;
+	border-bottom: 1px solid var(--line, #e7e5df);
+}
+.Games_standings_rank {
+	width: 2.2em;
+	font-weight: 700;
+	color: var(--muted, #667085);
+}
+.Games_standings_row:first-child .Games_standings_rank {
+	color: var(--warn, #b45309);
+}
+.Games_standings_move {
+	width: 3.2em;
+	font-size: .85rem;
+	white-space: nowrap;
+}
+.Games_standings_move[data-movement="up"] {
+	color: var(--ok, #15803d);
+}
+.Games_standings_move[data-movement="up"]::before {
+	content: "▲ ";
+}
+.Games_standings_move[data-movement="down"] {
+	color: var(--danger, #b42318);
+}
+.Games_standings_move[data-movement="down"]::before {
+	content: "▼ ";
+}
+.Games_standings_move[data-movement="new"]::before {
+	content: "new";
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--accent-soft, #e0f2ef);
+	color: var(--accent-strong, #115e59);
+	font-size: .75rem;
+}
+.Games_standings_move[data-movement="same"]::before {
+	content: "–";
+	color: var(--muted, #667085);
+}
+.Games_standings_name {
+	font-weight: 600;
+}
+.Games_standings_points {
+	text-align: right;
+	font-weight: 700;
+}
+.Games_standings_big {
+	max-width: none;
+}
+.Games_standings_big .Games_standings_row td {
+	padding: 18px 14px;
+	font-size: 2rem;
+}
+.Games_standings_empty {
+	text-align: center;
+	color: var(--muted, #667085);
+	padding: 20px;
+}

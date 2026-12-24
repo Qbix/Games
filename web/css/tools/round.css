@@ -1,0 +1,103 @@
+/**
+ * Games/round tool: the phase line, the room for the game's own tool, and the
+ * director's button.
+ */
+.Games_round {
+	display: block;
+	max-width: 720px;
+	margin: 0 auto;
+	box-sizing: border-box;
+}
+.Games_round_head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+.Games_round_game {
+	font-weight: 700;
+	font-size: 1.05rem;
+}
+.Games_round_here {
+	color: var(--muted, #667085);
+	font-size: .85rem;
+}
+.Games_round_phases {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0 0 14px;
+	padding: 0;
+	list-style: none;
+}
+.Games_round_phase {
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: .75rem;
+	background: var(--line, #e7e5df);
+	color: var(--muted, #667085);
+}
+.Games_round_phase_done {
+	background: var(--accent-soft, #e0f2ef);
+	color: var(--accent-strong, #115e59);
+}
+.Games_round_phase_current {
+	background: var(--accent, #0f766e);
+	color: var(--accent-ink, #fff);
+	font-weight: 600;
+}
+.Games_round_error {
+	margin: 0 0 10px;
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: var(--danger-soft, #fdecea);
+	color: var(--danger, #b42318);
+	font-size: .9rem;
+}
+.Games_round_controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px dashed var(--line, #e7e5df);
+}
+.Games_round_controls:empty {
+	display: none;
+}
+.Games_round_size {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: .85rem;
+	color: var(--muted, #667085);
+}
+.Games_round_sizeInput {
+	width: 56px;
+	padding: 6px 8px;
+	border: 1px solid var(--line, #e7e5df);
+	border-radius: 8px;
+	font: inherit;
+}
+.Games_round_count {
+	margin-left: auto;
+	font-size: .85rem;
+	color: var(--muted, #667085);
+}
+.Games_round_missing {
+	padding: 14px;
+	border: 1px dashed var(--line, #e7e5df);
+	border-radius: 12px;
+	color: var(--muted, #667085);
+}
+@media (max-width: 520px) {
+	.Games_round_controls .Q_button {
+		flex: 1 1 100%;
+	}
+	.Games_round_count {
+		margin-left: 0;
+		flex: 1 1 100%;
+	}
+}

@@ -1,0 +1,122 @@
+# Games plugin — tournaments
+# ------------------------------------------------------------
+# A tournament is a stream (Games/tournament/{gameId}/{id}) plus these tables.
+# The stream carries title, access, participants and chat; the tables carry the
+# bracket, which needs to be queried and sorted and won't fit in attributes.
+#
+# Rounds mirror the stage lifecycle of Intercoin's ContestContract, so a round
+# can be adjudicated by playing games or by weighted judge votes without the
+# surrounding machinery caring which.
+#
+# This runs entirely in PHP and Streams. A tournament may optionally name a
+# ContestContract, in which case Games_Contest reads it through Users_Web3 to
+# import pledges and cross-check results — but nothing here requires a chain,
+# and everything degrades to the credits path when there isn't one.
+
+DROP TABLE IF EXISTS `{{prefix}}tournament`;
+
+CREATE TABLE `{{prefix}}tournament` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'publisher of the tournament stream',
+  `streamName` varbinary(255) NOT NULL,
+  `gameId` varchar(63) NOT NULL DEFAULT '' COMMENT 'empty for a judged contest with no game',
+  `format` varchar(63) NOT NULL DEFAULT 'singleElimination' COMMENT 'key under Games/tournament/formats',
+  `entrantType` enum('user','team') NOT NULL DEFAULT 'user',
+  `state` enum('open','running','settled','cancelled') NOT NULL DEFAULT 'open',
+  `currentRound` int(11) NOT NULL DEFAULT '0',
+  `roundCount` int(11) NOT NULL DEFAULT '0' COMMENT '0 = format decides from the entrant count',
+  `entrantsMax` int(11) NOT NULL DEFAULT '0' COMMENT '0 = unlimited',
+  `appId` varchar(200) DEFAULT NULL COMMENT 'Users/apps entry, when mirrored by a ContestContract; carries the chainId',
+  `contract` varchar(255) DEFAULT NULL COMMENT 'ContestContract address, or null for a purely off-chain contest',
+  `contestId` varchar(63) DEFAULT NULL,
+  `startedTime` timestamp NULL DEFAULT NULL,
+  `endedTime` timestamp NULL DEFAULT NULL,
+  `extra` varchar(4095) NOT NULL DEFAULT '{}',
+  PRIMARY KEY (`publisherId`,`streamName`),
+  KEY `byGame` (`gameId`,`state`),
+  KEY `onChain` (`appId`,`contract`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `{{prefix}}entrant`;
+
+CREATE TABLE `{{prefix}}entrant` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `streamName` varbinary(255) NOT NULL,
+  `entrantId` varbinary(255) NOT NULL COMMENT 'a userId, or a team key for team tournaments',
+  `entrantType` enum('user','team') NOT NULL DEFAULT 'user',
+  `seed` int(11) NOT NULL DEFAULT '0' COMMENT '1 is the top seed; 0 means unseeded',
+  `rating` decimal(10,4) NOT NULL DEFAULT '1500.0000' COMMENT 'snapshot at entry, so reseeding is reproducible',
+  `score` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT 'match points, or judged score',
+  `tiebreak` decimal(10,4) NOT NULL DEFAULT '0.0000' COMMENT 'Buchholz, Sonneborn-Berger, judge count',
+  `losses` int(11) NOT NULL DEFAULT '0' COMMENT 'drives double elimination',
+  `status` enum('entered','active','eliminated','withdrawn','placed') NOT NULL DEFAULT 'entered',
+  `eliminatedRound` int(11) NOT NULL DEFAULT '0',
+  `placement` int(11) NOT NULL DEFAULT '0' COMMENT 'final rank; 1 is the winner',
+  `prize` decimal(20,4) NOT NULL DEFAULT '0.0000',
+  `members` varbinary(2047) NOT NULL DEFAULT '[]' COMMENT 'JSON userIds, for team entrants',
+  `insertedTime` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`publisherId`,`streamName`,`entrantId`),
+  KEY `standings` (`publisherId`,`streamName`,`score`,`tiebreak`),
+  KEY `bracket` (`publisherId`,`streamName`,`status`,`losses`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `{{prefix}}tournament_round`;
+
+CREATE TABLE `{{prefix}}tournament_round` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `streamName` varbinary(255) NOT NULL,
+  `ordinal` int(11) NOT NULL COMMENT 'round number, 1-based',
+  `title` varchar(255) NOT NULL DEFAULT '' COMMENT 'Quarterfinals, Stage 2',
+  `state` enum('pending','entering','playing','judging','revoking','settled','cancelled')
+      NOT NULL DEFAULT 'pending'
+      COMMENT 'judging and revoking mirror the ContestContract stage lifecycle',
+  `advanceCount` int(11) NOT NULL DEFAULT '0' COMMENT 'how many entrants survive; 0 = format decides',
+  `prizePool` decimal(20,4) NOT NULL DEFAULT '0.0000',
+  `startTime` timestamp NULL DEFAULT NULL,
+  `judgingTime` timestamp NULL DEFAULT NULL COMMENT 'when play stops and judging opens',
+  `revokeTime` timestamp NULL DEFAULT NULL COMMENT 'when judging closes and pledgers may revoke',
+  `endTime` timestamp NULL DEFAULT NULL COMMENT 'when the round settles and advancement is final',
+  `extra` varchar(4095) NOT NULL DEFAULT '{}',
+  PRIMARY KEY (`publisherId`,`streamName`,`ordinal`),
+  KEY `due` (`state`,`endTime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `{{prefix}}pairing`;
+
+CREATE TABLE `{{prefix}}pairing` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `streamName` varbinary(255) NOT NULL,
+  `ordinal` int(11) NOT NULL COMMENT 'round number',
+  `slot` int(11) NOT NULL COMMENT 'position within the round, 0-based',
+  `bracket` varchar(15) NOT NULL DEFAULT '' COMMENT 'W, L, or empty for formats with one bracket',
+  `entrantA` varbinary(255) NOT NULL DEFAULT '',
+  `entrantB` varbinary(255) NOT NULL DEFAULT '' COMMENT 'empty means entrantA has a bye',
+  `gamePublisherId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'the Games/game stream, once created',
+  `gameStreamName` varbinary(255) NOT NULL DEFAULT '',
+  `result` enum('pending','a','b','draw','bye','forfeitA','forfeitB','doubleForfeit')
+      NOT NULL DEFAULT 'pending',
+  `scoreA` decimal(10,4) NOT NULL DEFAULT '0.0000',
+  `scoreB` decimal(10,4) NOT NULL DEFAULT '0.0000',
+  `reportedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`publisherId`,`streamName`,`ordinal`,`slot`),
+  KEY `byGame` (`gamePublisherId`,`gameStreamName`),
+  KEY `byEntrantA` (`publisherId`,`streamName`,`entrantA`),
+  KEY `byEntrantB` (`publisherId`,`streamName`,`entrantB`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `{{prefix}}pledge`;
+
+CREATE TABLE `{{prefix}}pledge` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `streamName` varbinary(255) NOT NULL,
+  `userId` varbinary(31) NOT NULL DEFAULT '',
+  `amount` decimal(20,4) NOT NULL DEFAULT '0.0000' COMMENT 'credits, or the imported on-chain amount scaled to a human unit',
+  `weight` decimal(20,4) NOT NULL DEFAULT '0.0000' COMMENT 'voting weight this pledge earned',
+  `delegatedTo` varbinary(31) NOT NULL DEFAULT '' COMMENT 'judge holding this weight; empty = undelegated',
+  `state` enum('pledged','delegated','revoked','settled') NOT NULL DEFAULT 'pledged',
+  `address` varchar(255) DEFAULT NULL COMMENT 'wallet it came from, only for imported pledges',
+  `insertedTime` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`publisherId`,`streamName`,`userId`),
+  KEY `byJudge` (`publisherId`,`streamName`,`delegatedTo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='pledges are credits by default; imported from a ContestContract when one is linked';

@@ -1,0 +1,35 @@
+/**
+ * Games/teams tool: the teams, and the bench of people who are on none.
+ */
+.Games_teams {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.Games_teams_team,
+.Games_teams_bench {
+	padding: 12px;
+	border-radius: var(--radius-sm, 10px);
+	background: var(--surface, #fff);
+	border: 1px solid var(--line, #e7e5df);
+}
+.Games_teams_name {
+	font-weight: 700;
+	margin-bottom: 6px;
+}
+.Games_teams_members {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 4px;
+}
+.Games_teams_selected {
+	outline: 2px solid var(--accent, #0f766e);
+}
+.Games_teams_unassigned {
+	color: var(--muted, #667085);
+}
+.Games_teams_rebalance {
+	grid-column: 1 / -1;
+}

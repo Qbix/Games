@@ -1,0 +1,50 @@
+# Games plugin — interest-driven scenarios, prize classes, celebrity consent
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `{{prefix}}scenario`;
+
+CREATE TABLE `{{prefix}}scenario` (
+  `hash` varbinary(64) NOT NULL COMMENT 'sha256 of the sorted normalized interest slugs',
+  `interests` varchar(1023) NOT NULL DEFAULT '[]' COMMENT 'JSON, sorted, so the hash is reproducible',
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `prompt` text COMMENT 'the fantasy scenario, for diffusion mode',
+  `gameId` varchar(63) NOT NULL DEFAULT '',
+  `entrantCount` tinyint unsigned NOT NULL DEFAULT '0' COMMENT 'how many people it was written for; 0 = any',
+  `state` enum('generated','approved','rejected') NOT NULL DEFAULT 'generated',
+  `usageCount` int(11) NOT NULL DEFAULT '0',
+  `insertedTime` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`hash`),
+  KEY `popular` (`state`,`usageCount`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='LLM-written scenarios, cached across events. Two people who both like scuba and jazz get the same scene wherever they meet.';
+
+DROP TABLE IF EXISTS `{{prefix}}consent`;
+
+CREATE TABLE `{{prefix}}consent` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `hostStreamName` varbinary(255) NOT NULL,
+  `userId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'the person consenting to appear',
+  `requirePrompt` text COMMENT 'what a scene must be about; empty means anything goes',
+  `threshold` decimal(4,3) NOT NULL DEFAULT '0.600' COMMENT 'how well a prompt must match, 0-1',
+  `avatarStreamName` varbinary(255) NOT NULL DEFAULT '' COMMENT 'the approved likeness to composite',
+  `reviewCaptions` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'whether captions naming them need approval',
+  `state` enum('offered','active','paused','withdrawn') NOT NULL DEFAULT 'active',
+  `insertedTime` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`publisherId`,`hostStreamName`,`userId`),
+  KEY `active` (`publisherId`,`hostStreamName`,`state`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='who has agreed to appear in generated photos, and on what terms';
+
+# Prize classes need to know how many people were in an entry, and deriving it
+# from group membership at scoring time gets the wrong answer once somebody
+# leaves the group.
+ALTER TABLE `{{prefix}}submission`
+  ADD COLUMN `entrantCount` tinyint unsigned NOT NULL DEFAULT '1'
+    COMMENT 'people in the entry when it was submitted' AFTER `entrantType`,
+  ADD COLUMN `prizeClass` varchar(31) NOT NULL DEFAULT ''
+    COMMENT 'which size bracket it competes in' AFTER `entrantCount`,
+  ADD COLUMN `edits` tinyint unsigned NOT NULL DEFAULT '0'
+    COMMENT 'how many prompt rewrites this entry has used' AFTER `prizeClass`,
+  ADD KEY `byClass` (`publisherId`,`roundStreamName`,`prizeClass`,`score`);

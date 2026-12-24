@@ -1,0 +1,214 @@
+/**
+ * The pages of the Games plugin that hold a tool: round, event, standings,
+ * bracket, tournaments, tournament, scan, lobby, consent, game and the
+ * projector.
+ */
+.Games_roundPage,
+.Games_eventPage,
+.Games_standingsPage,
+.Games_bracketPage,
+.Games_tournamentsPage,
+.Games_tournamentPage,
+.Games_scanPage,
+.Games_lobbyPage,
+.Games_consentPage,
+.Games_gamePage {
+	box-sizing: border-box;
+	max-width: 760px;
+	margin: 0 auto;
+	padding: 16px;
+}
+.Games_bracketPage,
+.Games_tournamentPage {
+	max-width: 1120px;
+}
+.Games_roundPage_title,
+.Games_eventPage_title,
+.Games_standingsPage_title,
+.Games_bracketPage_title,
+.Games_tournamentsPage_title,
+.Games_tournamentPage_title,
+.Games_lobbyPage_title,
+.Games_consentPage_title,
+.Games_gamePage_title {
+	margin: 0 0 14px;
+	font-size: 1.5rem;
+	line-height: 1.2;
+}
+.Games_roundPage_links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 18px;
+	margin-top: 18px;
+	font-size: .9rem;
+}
+.Games_standingsPage_big,
+.Games_bracketPage_big {
+	max-width: none;
+}
+.Games_standingsPage_big .Games_standingsPage_title,
+.Games_bracketPage_big .Games_bracketPage_title {
+	font-size: 2.6rem;
+}
+.Games_tournamentsPage_list {
+	display: grid;
+	gap: 8px;
+}
+.Games_tournamentsPage_item {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 2px 12px;
+	padding: 12px 14px;
+	border-radius: var(--radius-sm, 10px);
+	background: var(--surface, #fff);
+	border: 1px solid var(--line, #e7e5df);
+	color: var(--ink, #1c2230);
+	text-decoration: none;
+}
+.Games_tournamentsPage_name {
+	font-weight: 600;
+}
+.Games_tournamentsPage_meta {
+	grid-column: 1;
+	font-size: .85rem;
+	color: var(--muted, #667085);
+}
+.Games_tournamentsPage_state {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	align-self: center;
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: var(--accent-soft, #e0f2ef);
+	color: var(--accent-strong, #115e59);
+	font-size: .8rem;
+}
+.Games_tournamentsPage_empty,
+.Games_lobbyPage_empty,
+.Games_lobbyPage_rounds {
+	color: var(--muted, #667085);
+}
+.Games_tournamentPage_meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 0 0 14px;
+	color: var(--muted, #667085);
+	font-size: .9rem;
+}
+.Games_tournamentPage_actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin: 0 0 16px;
+}
+.Games_lobbyPage_gameList {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.Games_scanPage_expired {
+	text-align: center;
+	padding: 40px 0;
+	color: var(--muted, #667085);
+}
+.Games_consentPage_intro,
+.Games_consentPage_status {
+	color: var(--muted, #667085);
+}
+.Games_consentPage_field {
+	display: grid;
+	gap: 4px;
+	margin: 14px 0;
+}
+.Games_consentPage_field input {
+	padding: 10px 12px;
+	border: 1px solid var(--line, #e7e5df);
+	border-radius: 10px;
+	font: inherit;
+}
+.Games_consentPage_actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.Games_consentPage_error {
+	margin: 10px 0;
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: var(--danger-soft, #fdecea);
+	color: var(--danger, #b42318);
+}
+
+/* the projector: a dark page, large type, nothing to tap */
+.Games_screenPage {
+	box-sizing: border-box;
+	min-height: 100vh;
+	padding: 4vw;
+	background: #101624;
+	color: #f5f4f0;
+}
+.Games_screenPage_head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 24px;
+}
+.Games_screenPage_phase {
+	display: inline-block;
+	padding: .2em .8em;
+	border-radius: 999px;
+	background: #0f766e;
+	font-size: 1.6vw;
+	text-transform: uppercase;
+	letter-spacing: .08em;
+}
+.Games_screenPage_count {
+	font-size: 1.8vw;
+	color: #aab2c5;
+}
+.Games_screenPage_prompt {
+	margin: 3vw 0;
+	font-size: 4vw;
+	font-weight: 700;
+	line-height: 1.15;
+}
+.Games_screenPage_submissions {
+	display: grid;
+	gap: 1.4vw;
+}
+.Games_screenPage_entry {
+	display: flex;
+	align-items: center;
+	gap: 2vw;
+	padding: 1.6vw 2vw;
+	border-radius: 1.2vw;
+	background: #1c2540;
+}
+.Games_screenPage_entry[data-rank="1"][data-over="1"] {
+	background: #5a3a0c;
+}
+.Games_screenPage_entryBody {
+	flex: 1 1 auto;
+}
+.Games_screenPage_name {
+	font-size: 1.6vw;
+	color: #aab2c5;
+}
+.Games_screenPage_content {
+	margin: .2em 0 0;
+	font-size: 3vw;
+	line-height: 1.2;
+}
+.Games_screenPage_votes {
+	font-size: 3vw;
+	font-variant-numeric: tabular-nums;
+}
+@media (max-width: 700px) {
+	.Games_screenPage_phase { font-size: 4vw; }
+	.Games_screenPage_count { font-size: 4vw; }
+	.Games_screenPage_prompt { font-size: 7vw; }
+	.Games_screenPage_name { font-size: 4vw; }
+	.Games_screenPage_content { font-size: 6vw; }
+	.Games_screenPage_votes { font-size: 6vw; }
+}

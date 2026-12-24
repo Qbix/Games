@@ -1,0 +1,87 @@
+/**
+ * Games/bracket tool: rounds as columns, pairings as cells. A tree for
+ * elimination, a grid for round robin and Swiss. Add Games_bracket_big for the
+ * projector.
+ */
+.Games_bracket {
+	display: flex;
+	gap: 18px;
+	align-items: stretch;
+	overflow-x: auto;
+	padding: 4px 2px 12px;
+	-webkit-overflow-scrolling: touch;
+}
+.Games_bracket_round {
+	flex: 0 0 210px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-around;
+	gap: 12px;
+}
+.Games_bracket_roundTitle {
+	margin: 0;
+	font-size: .8rem;
+	text-transform: uppercase;
+	letter-spacing: .05em;
+	color: var(--muted, #667085);
+}
+.Games_bracket_round[data-state="playing"] .Games_bracket_roundTitle {
+	color: var(--accent-strong, #115e59);
+}
+.Games_bracket_pairing {
+	border: 1px solid var(--line, #e7e5df);
+	border-radius: 10px;
+	background: var(--surface, #fff);
+	overflow: hidden;
+}
+.Games_bracket_side {
+	display: grid;
+	grid-template-columns: 1.6em 1fr auto;
+	gap: 6px;
+	align-items: center;
+	padding: 8px 10px;
+}
+.Games_bracket_side + .Games_bracket_side {
+	border-top: 1px solid var(--line, #e7e5df);
+}
+.Games_bracket_seed {
+	font-size: .75rem;
+	color: var(--muted, #667085);
+}
+.Games_bracket_name {
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.Games_bracket_score {
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+}
+.Games_bracket_advanced {
+	background: var(--accent-soft, #e0f2ef);
+}
+.Games_bracket_out {
+	opacity: .5;
+}
+.Games_bracket_bye,
+.Games_bracket_byeLabel {
+	color: var(--muted, #667085);
+	font-style: italic;
+}
+.Games_bracket_roundRobin,
+.Games_bracket_swiss {
+	flex-wrap: wrap;
+}
+.Games_bracket_big .Games_bracket_round {
+	flex-basis: 340px;
+}
+.Games_bracket_big .Games_bracket_side {
+	padding: 14px 16px;
+	font-size: 1.5rem;
+}
+@media (max-width: 520px) {
+	.Games_bracket_round {
+		flex-basis: 78vw;
+	}
+}

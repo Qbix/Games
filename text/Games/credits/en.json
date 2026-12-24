@@ -1,0 +1,8 @@
+{
+	"Games/wager": "Stake in a game",
+	"Games/wager/payout": "Winnings",
+	"Games/wager/refund": "Stake returned",
+	"Games/pledge": "Pledged to a contest",
+	"Games/revoke": "Pledge revoked",
+	"Games/prize": "Prize"
+}

@@ -1,0 +1,73 @@
+# Games plugin — the event engine
+# ------------------------------------------------------------
+# Events, groups, rounds and teams are all streams; only three things here need
+# tables, and each earns it by being a query the stream graph can't answer fast.
+#
+#   games_scan       — the edge list. Who scanned whom, at which event. This is
+#                      the graph that group formation, interest bingo and
+#                      find-the-connector all read. Streams_RelatedTo could hold
+#                      it, but "everyone A has met" would be a relation walk per
+#                      lookup, and the whole point of the room is that it's dense.
+#   games_submission — "entries for this round, ranked" every second on a
+#                      projector. Streams::related plus a Users_Total lookup per
+#                      entry is the wrong shape for that.
+#   games_standing   — trajectory. assets_leader gives you today; this gives you
+#                      "fourth today, third last event", which the plan is right
+#                      to say is what brings people back.
+
+DROP TABLE IF EXISTS `{{prefix}}scan`;
+
+CREATE TABLE `{{prefix}}scan` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'publisher of the event stream',
+  `hostStreamName` varbinary(255) NOT NULL,
+  `scannerId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'who scanned the code',
+  `scannedId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'whose code it was; empty for a venue scan',
+  `scope` enum('venue','person') NOT NULL DEFAULT 'person',
+  `roundStreamName` varbinary(255) NOT NULL DEFAULT '' COMMENT 'which round it happened during, if any',
+  `sharedInterests` varchar(1023) NOT NULL DEFAULT '[]' COMMENT 'JSON, snapshotted at scan time',
+  `insertedTime` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`publisherId`,`hostStreamName`,`scannerId`,`scannedId`),
+  KEY `byScanner` (`publisherId`,`hostStreamName`,`scannerId`,`insertedTime`),
+  KEY `byScanned` (`publisherId`,`hostStreamName`,`scannedId`,`insertedTime`),
+  KEY `arrivals` (`publisherId`,`hostStreamName`,`scope`,`insertedTime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='who met whom; a venue scan has an empty scannedId and is the proof of presence';
+
+DROP TABLE IF EXISTS `{{prefix}}submission`;
+
+CREATE TABLE `{{prefix}}submission` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '',
+  `roundStreamName` varbinary(255) NOT NULL,
+  `submissionId` varbinary(63) NOT NULL COMMENT 'the entrant: a userId or a group stream id',
+  `gameId` varchar(63) NOT NULL DEFAULT '',
+  `byUserId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'who actually pressed submit',
+  `entrantType` enum('user','group','team') NOT NULL DEFAULT 'group',
+  `content` text COMMENT 'the caption, the answer, the JSON payload',
+  `streamName` varbinary(255) NOT NULL DEFAULT '' COMMENT 'attached media stream, e.g. a Streams/image',
+  `voteCount` int(11) NOT NULL DEFAULT '0' COMMENT 'denormalized from users_total for the projector',
+  `score` decimal(14,4) NOT NULL DEFAULT '0.0000',
+  `state` enum('draft','submitted','approved','rejected','withdrawn') NOT NULL DEFAULT 'submitted',
+  `insertedTime` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`publisherId`,`roundStreamName`,`submissionId`),
+  KEY `ranked` (`publisherId`,`roundStreamName`,`state`,`score`),
+  KEY `recent` (`publisherId`,`roundStreamName`,`insertedTime`),
+  KEY `byUser` (`byUserId`,`insertedTime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `{{prefix}}standing`;
+
+CREATE TABLE `{{prefix}}standing` (
+  `publisherId` varbinary(31) NOT NULL DEFAULT '' COMMENT 'community running the series',
+  `seriesId` varbinary(63) NOT NULL DEFAULT '' COMMENT 'groups events into a season; empty for standalone',
+  `entrantId` varbinary(63) NOT NULL COMMENT 'userId or team stream id',
+  `hostStreamName` varbinary(255) NOT NULL,
+  `entrantType` enum('user','team') NOT NULL DEFAULT 'user',
+  `points` decimal(14,4) NOT NULL DEFAULT '0.0000',
+  `rank` int(11) NOT NULL DEFAULT '0' COMMENT 'final rank at this event',
+  `endedTime` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`publisherId`,`seriesId`,`entrantId`,`hostStreamName`),
+  KEY `trajectory` (`publisherId`,`seriesId`,`entrantId`,`endedTime`),
+  KEY `leaderboard` (`publisherId`,`seriesId`,`points`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='one row per entrant per event, so "third last time, fourth now" is one query';
