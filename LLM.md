@@ -319,7 +319,7 @@ with the scored result.
 
 ```bash
 php platform/scripts/models.php --plugin=Games   # generates classes/Base/Games/*
-php scripts/Q/install.php --plugin Games         # runs 1.0, 2.0 and 3.0-Games.mysql
+php scripts/Q/install.php --plugin Games         # runs 1.0, 2.0, 3.0 and 5.0-Games.mysql, or 5.0-Games.sqlite on SQLite
 ```
 
 Base classes are generated from the schema. Never edit `classes/Base/Games/`;

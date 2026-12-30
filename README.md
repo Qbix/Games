@@ -501,6 +501,8 @@ php platform/scripts/models.php --plugin=Games   # generates classes/Base/Games/
 php scripts/Q/install.php --plugin Games         # runs 1.0, 2.0, 3.0 and 5.0-Games.mysql, or 5.0-Games.sqlite on SQLite
 ```
 
+The generated classes in `classes/Base/` are committed with the plugin, so run the first command again only after the schema changes.
+
 The plugin version in `config/plugin.json` has to be at least that of the newest script, because the installer skips scripts newer than the plugin. Games ships a SQLite schema, but `Users_Quota::check()` uses MySQL-only SQL, so submissions and photos need MySQL or a SQLite port of the quota query.
 
 The Metrics plugin is optional. When it is among the app's plugins, `Games/checkin` records the arrival against the event's tracker; when it is not, the check-in works without attribution.
